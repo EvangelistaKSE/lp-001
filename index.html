@@ -621,10 +621,11 @@ header.top .hbtn .px{font-size:17px;letter-spacing:.06em}
 @media(max-width:620px){header.top .hbtn{font-size:11px;padding:10px 14px 11px}header.top .hbtn .px{font-size:15px}}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,290px);grid-template-rows:auto 1fr;grid-template-areas:"h vid" "txt vid";column-gap:clamp(32px,5vw,64px);align-items:start}
 .hero-grid h1{grid-area:h}
-.hero h1{max-width:17ch}
+.hero h1{max-width:20ch;font-size:clamp(34px,4.6vw,58px);line-height:1.04;letter-spacing:-.035em}
 .hero-grid .hero-txt{grid-area:txt}
 .hero-txt .facts{margin-top:30px}
-.hero-cta{display:flex;width:100%;margin-top:16px;padding-block:20px;font-size:14px}
+.hero-cta{display:flex;width:100%;margin-top:16px;padding:24px 20px;font-size:18px;letter-spacing:.12em;border-radius:10px}
+@media(max-width:560px){.hero-cta{padding:20px 16px;font-size:16px;letter-spacing:.1em}}
 
 .hvid{grid-area:vid;position:relative;width:100%;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#1d140d;box-shadow:0 24px 50px -24px rgba(40,22,8,.55);margin-top:8px}
 .hvid video{width:100%;height:100%;object-fit:cover;display:block}
