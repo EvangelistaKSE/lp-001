@@ -500,6 +500,12 @@ section{padding-block:clamp(52px,8vw,88px);border-top:1px solid var(--line-soft)
 .input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
 .field.err .input,.field.err .dd-trigger{border-color:var(--bad)}
 .field .msg{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--bad);display:none}
+/* seletor de país do telefone (intl-tel-input) */
+.field .iti{width:100%;display:block;--iti-hover-color:var(--surface-2);--iti-border-color:var(--line);--iti-icon-color:var(--muted)}
+.field .iti .input{width:100%}
+.iti__selected-dial-code{font-family:var(--mono);font-size:14.5px;color:var(--ink)}
+.iti__dropdown-content{background:#FFFBF3;border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px -20px rgba(90,58,28,.45);font-family:var(--mono);font-size:13.5px;color:var(--ink)}
+.iti__search-input{font-family:var(--mono);font-size:16px;color:var(--ink);background:#FFFBF3}
 .field.err .msg{display:block}
 
 /* custom dropdown — mesma identidade (escuro/técnico) */
@@ -522,6 +528,9 @@ section{padding-block:clamp(52px,8vw,88px);border-top:1px solid var(--line-soft)
 .dd-opt[aria-selected="true"]::after{content:"✓";float:right;color:var(--amber);font-weight:700}
 
 .form .btn{margin-top:6px}
+/* celular: o texto do botão quebra linha em vez de alargar o formulário
+   (antes "Finalizar inscrição · R$89,90" empurrava campos e botão ~20px para fora do cartão) */
+@media(max-width:560px){.form{grid-template-columns:minmax(0,1fr)}.form .btn{white-space:normal;text-align:center;line-height:1.4;padding-left:18px;padding-right:18px;flex-wrap:wrap;column-gap:9px;row-gap:2px}.form .btn .btn-sep{display:none}.form .btn .px{flex-basis:100%}}
 .form-note{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);text-align:center;margin-top:4px}
 .form-legal{font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center;margin-top:8px}
 .form-legal a,.legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -994,7 +1003,7 @@ document.addEventListener('DOMContentLoaded',function(){
               <input class="input" id="f-tel" name="telefone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" required>
               <span class="msg" id="f-tel-msg">Informe um telefone válido.</span>
             </div>
-            <button class="btn btn-green btn-lg btn-block" type="submit">Finalizar inscrição · <span class="px" id="px-final">R$89,90</span></button>
+            <button class="btn btn-green btn-lg btn-block" type="submit"><span>Finalizar inscrição</span><span class="btn-sep" aria-hidden="true">·</span><span class="px" id="px-final">R$89,90</span></button>
             <p class="form-note">Ambiente seguro · Link de acesso por e-mail e WhatsApp</p>
             <p class="form-legal">Ao finalizar, você concorda com os <a href="/termos-de-uso/" target="_blank" rel="noopener">Termos de Uso</a> e com a <a href="/politica-de-privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
           </form>
@@ -1377,12 +1386,15 @@ fill="#0F0A07" stroke="none">
   document.addEventListener('click',function(e){if(!dd.contains(e.target))closeDD();});
 
   }
-  /* Máscara de telefone (BR).
-     O preenchimento automático do celular/navegador e o número colado costumam vir com +55
-     (ex.: "+55 85 98807-5012"). Antes, a máscara cortava nos 11 primeiros dígitos e o 55 virava DDD:
-     (55) 85988-0750, sem os 2 últimos números. Agora o +55 e o 0 de operadora saem antes do corte. */
+  /* Telefone com seletor de país (intl-tel-input, hospedada em /vendor/intl-tel-input).
+     - Brasil já vem selecionado (+55 ao lado da bandeira). Quem é de outro país troca a bandeira.
+     - Preenchimento automático/colar com "+55 85 98807-5012" ou "+351 912 345 678": a biblioteca
+       escolhe o país pelo código e deixa só o número no campo.
+     - Se a biblioteca não carregar, vale a máscara brasileira abaixo (o +55 sai antes do corte,
+       senão "+55 85 98807-5012" virava (55) 85988-0750, sem os 2 últimos números). */
   var tel=document.getElementById('f-tel');
-  var telDigitado='';   /* o que entrou no campo (sem a máscara), vai junto ao Zoho para conferência */
+  var telDigitado='';   /* o que entrou no campo (sem máscara), vai junto ao Zoho para conferência */
+  var iti=null;
   function telLimpo(bruto){
     var d=String(bruto||'').replace(/\D/g,'');
     if(d.length>11&&/^55/.test(d))d=d.slice(2);                            /* +55 do país */
@@ -1392,15 +1404,83 @@ fill="#0F0A07" stroke="none">
   var DDDS='11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' ');
   /* celular: DDD válido + 9 + 8 dígitos; fixo: DDD válido + 2 a 5 + 7 dígitos */
   function telParecido(d){return DDDS.indexOf(d.slice(0,2))>=0&&((d.length===11&&d[2]==='9')||(d.length===10&&/[2-5]/.test(d[2])));}
+  function telPais(){try{return iti?iti.getSelectedCountry():null;}catch(e){return null;}}
+  /* número completo com o código do país, ex.: +5585988075012 */
+  function telCompleto(){
+    var d=tel.value.replace(/\D/g,'');
+    if(!iti)return d;                                   /* sem a biblioteca: só Brasil (o servidor põe o 55) */
+    try{var n=iti.getNumber();if(n&&/^\+\d{8,15}$/.test(n))return n;}catch(e){}
+    var pais=telPais();if(!pais||!pais.dialCode)return d;
+    if(pais.iso2==='br')d=d.replace(/^0+/,'');
+    return '+'+pais.dialCode+d;
+  }
+  /* true = parece válido, false = fora do padrão, null = não dá para saber */
+  function telValido(){
+    var pais=telPais(),v=null;
+    if(iti){try{v=iti.isValidNumber();}catch(e){v=null;}}
+    /* Brasil: além da biblioteca, exige DDD válido e celular com 9 (a biblioteca aceita "(55) 85988-0750") */
+    if(!pais||pais.iso2==='br'){
+      var d=tel.value.replace(/\D/g,'').replace(/^0+/,'');
+      if(d.length<10)return v===false?false:null;
+      return v!==false&&telParecido(d);
+    }
+    return v===true||v===false?v:null;
+  }
+  /* este ouvinte vem antes do da biblioteca: guarda o valor original e ajeita o autopreenchimento sem "+" */
   tel.addEventListener('input',function(){
     if(/\d/.test(tel.value))telDigitado=tel.value.trim().slice(0,40);
+    tel.closest('.field').classList.remove('err');telAvisado='';
+    if(iti){
+      var d=tel.value.replace(/\D/g,''),pais=telPais();
+      /* "5585988075012" (sem +) com Brasil selecionado: põe o + para a biblioteca reconhecer o 55 */
+      if(!/^\s*\+/.test(tel.value)&&pais&&pais.iso2==='br'&&d.length>=12&&/^55/.test(d))tel.value='+'+d;
+      return;
+    }
     var v=telLimpo(tel.value);
     if(v.length>6)tel.value='('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
     else if(v.length>2)tel.value='('+v.slice(0,2)+') '+v.slice(2);
     else if(v.length>0)tel.value='('+v;else tel.value='';
-    tel.closest('.field').classList.remove('err');telAvisado='';
   });
   var telAvisado='';   /* número suspeito já avisado: no segundo clique o envio segue mesmo assim */
+  (function carregarSeletorPais(){
+    var base='/vendor/intl-tel-input/';
+    var css=document.createElement('link');css.rel='stylesheet';css.href=base+'css/intlTelInput.min.css';document.head.appendChild(css);
+    var js=document.createElement('script');js.src=base+'js/intlTelInput.min.js';js.async=true;
+    js.onload=function(){
+      try{
+        var antes=tel.value.replace(/\D/g,'');
+        iti=window.intlTelInput(tel,{
+          initialCountry:'br',countryOrder:['br','pt','us'],separateDialCode:true,countrySearch:true,
+          countryNameLocale:'pt-BR',placeholderNumberPolicy:'AGGRESSIVE',
+          customPlaceholder:function(ex,pais){return pais&&pais.iso2==='br'?'(11) 96123-4567':ex;},
+          uiTranslations:{selectedCountryAriaLabel:'Alterar o país do número de telefone. Selecionado: ${countryName} (${dialCode})',
+            noCountrySelected:'Selecionar o país do número de telefone',countryListAriaLabel:'Lista de países',searchPlaceholder:'Pesquisar país',
+            clearSearchAriaLabel:'Limpar pesquisa',closeCountrySelectorAriaLabel:'Fechar',searchEmptyState:'Nenhum país encontrado',
+            searchSummaryAria:function(n){return n===0?'Nenhum resultado encontrado':n===1?'1 resultado encontrado':n+' resultados encontrados';}},
+          loadUtils:function(){return (new Function('u','return import(u)'))(base+'js/utils.js');}
+        });
+        /* se a pessoa já tinha digitado com a máscara brasileira, mantém o número */
+        if(antes&&!tel.value.replace(/\D/g,''))tel.value=antes;
+        /* Brasil: máscara com parênteses no campo, (85) 98807-5012 (a biblioteca, com o +55 no botão,
+           só formata "85 98807-5012"). Roda depois da biblioteca; o envio continua sem máscara (+5585988075012).
+           Outros países ficam com o formato da biblioteca. */
+        var remascarar=function(){
+          try{
+            var pais=telPais();if(!pais||pais.iso2!=='br')return;
+            var v=tel.value.replace(/\D/g,'').replace(/^0+/,'');if(v.length>11)return;
+            var noFim=tel.selectionStart===tel.value.length,m;
+            if(v.length>10)m='('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
+            else if(v.length>6)m='('+v.slice(0,2)+') '+v.slice(2,6)+'-'+v.slice(6);
+            else if(v.length>2)m='('+v.slice(0,2)+') '+v.slice(2);
+            else m=v;
+            if(m!==tel.value){tel.value=m;if(noFim)tel.setSelectionRange(m.length,m.length);}
+          }catch(e){}
+        };
+        tel.addEventListener('input',remascarar);tel.addEventListener('blur',remascarar);
+      }catch(e){iti=null;}
+    };
+    document.head.appendChild(js);
+  })();
 
   /* Validação + envio */
   var form=document.getElementById('lead-form');
@@ -1409,16 +1489,19 @@ fill="#0F0A07" stroke="none">
     var nome=document.getElementById('f-nome'),email=document.getElementById('f-email'),fexp={value:''};
     [['f-nome',nome.value.trim().length>=2],
      ['f-email',email.checkValidity()&&email.value.trim()!==''],
-     ['f-tel',tel.value.replace(/\D/g,'').length>=10]].forEach(function(p){
+     ['f-tel',tel.value.replace(/\D/g,'').length>=((telPais()&&telPais().iso2!=='br')?6:10)]].forEach(function(p){
       var f=document.getElementById(p[0]).closest('.field');if(!p[1]){f.classList.add('err');ok=false;}else{f.classList.remove('err');}
     });
     var telMsg=document.getElementById('f-tel-msg');
     telMsg.textContent='Informe um telefone válido.';
-    /* número fora do padrão (DDD inexistente, celular sem o 9...): avisa uma vez; se a pessoa mantiver, envia assim mesmo */
-    var telD=tel.value.replace(/\D/g,''),telSuspeito=telD.length>=10&&!telParecido(telD);
+    /* número fora do padrão (DDD inexistente, celular sem o 9, inválido no país escolhido...):
+       avisa uma vez; se a pessoa mantiver, envia assim mesmo (chega ao Zoho marcado) */
+    var telD=tel.value.replace(/\D/g,''),telSuspeito=telD.length>=6&&telValido()===false,telFinal=telCompleto();
+    var paisSel=telPais(),ehBR=!paisSel||paisSel.iso2==='br';
     if(ok&&telSuspeito&&telAvisado!==telD){
       telAvisado=telD;
-      telMsg.textContent='Confira seu WhatsApp: o formato esperado é (DDD) 9XXXX-XXXX. Se estiver certo, clique em Finalizar de novo.';
+      telMsg.textContent=ehBR?'Confira seu WhatsApp: o formato esperado é (DDD) 9XXXX-XXXX. Se estiver certo, clique em Finalizar de novo.'
+        :'Confira seu WhatsApp: o número não parece válido para o país escolhido. Se estiver certo, clique em Finalizar de novo.';
       tel.closest('.field').classList.add('err');tel.scrollIntoView({behavior:'smooth',block:'center'});tel.focus();
       return;
     }
@@ -1428,17 +1511,17 @@ fill="#0F0A07" stroke="none">
     if(window.ambarEhEquipe&&ambarEhEquipe(email.value,tel.value))window.__ambarTeste=true;
     var ref=ambarNovoRef();
     ambarTrack('Lead',{content_name:'Imersao Ambar'},{eventID:ref});
-    ambarCapi('lead',{ref:ref,email:email.value.trim(),tel:tel.value.replace(/\D/g,''),nome:pnome,sobrenome:sobre.value.trim()});
+    ambarCapi('lead',{ref:ref,email:email.value.trim(),tel:telFinal,nome:pnome,sobrenome:sobre.value.trim()});
     var plano=planoAtual(); CHECKOUT_URL=plano.url;
     /* registra a ida ao checkout para a automação de WhatsApp (abandono / compra aprovada) */
     try{fetch('/checkout-registro.php',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ref:ref,plano:(plano===PLANOS.comunidade?'comunidade':'ingresso'),nome:nome.value.trim(),
-      email:email.value.trim(),tel:tel.value.replace(/\D/g,''),teste:!!window.__ambarTeste})}).catch(function(){});}catch(e){}
+      email:email.value.trim(),tel:telFinal,teste:!!window.__ambarTeste})}).catch(function(){});}catch(e){}
     /* guarda nome, e-mail e telefone neste navegador para a página de obrigado já preencher o formulário de qualificação */
-    try{localStorage.setItem('ambar_lead',JSON.stringify({nome:nome.value.trim(),email:email.value.trim(),tel:tel.value.replace(/\D/g,''),ts:Date.now()}));}catch(e){}
-    try{window.ambarZoho&&window.ambarZoho({origem:'lp',nome_completo:nome.value.trim(),celular:tel.value.replace(/\D/g,''),email:email.value.trim(),
+    try{localStorage.setItem('ambar_lead',JSON.stringify({nome:nome.value.trim(),email:email.value.trim(),tel:telFinal,ts:Date.now()}));}catch(e){}
+    try{window.ambarZoho&&window.ambarZoho({origem:'lp',nome_completo:nome.value.trim(),celular:telFinal,email:email.value.trim(),
       ingresso:(plano===PLANOS.comunidade?'Plus':'Básico'),
-      telefone_digitado:(telSuspeito?'⚠ FORA DO PADRÃO · ':'')+(telDigitado||tel.value)});}catch(e){}
+      telefone_digitado:(telSuspeito?'⚠ FORA DO PADRÃO · ':'')+(telDigitado||tel.value)+(ehBR?'':' · país: '+(paisSel.name||paisSel.iso2))});}catch(e){}
     ambarTrack('InitiateCheckout',{content_name:plano.nome,currency:'BRL',value:plano.valor});
 
     form.style.display='none';

@@ -1,0 +1,2 @@
+intl-tel-input 29.5.11 (MIT) — https://github.com/jackocnr/intl-tel-input
+Arquivos copiados de dist/ sem alteração.
