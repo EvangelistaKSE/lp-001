@@ -1452,6 +1452,7 @@ fill="#0F0A07" stroke="none">
         iti=window.intlTelInput(tel,{
           initialCountry:'br',countryOrder:['br','pt','us'],separateDialCode:true,countrySearch:true,
           countryNameLocale:'pt-BR',placeholderNumberPolicy:'AGGRESSIVE',
+          customPlaceholder:function(ex,pais){return pais&&pais.iso2==='br'?'(11) 96123-4567':ex;},
           uiTranslations:{selectedCountryAriaLabel:'Alterar o país do número de telefone. Selecionado: ${countryName} (${dialCode})',
             noCountrySelected:'Selecionar o país do número de telefone',countryListAriaLabel:'Lista de países',searchPlaceholder:'Pesquisar país',
             clearSearchAriaLabel:'Limpar pesquisa',closeCountrySelectorAriaLabel:'Fechar',searchEmptyState:'Nenhum país encontrado',
@@ -1460,6 +1461,22 @@ fill="#0F0A07" stroke="none">
         });
         /* se a pessoa já tinha digitado com a máscara brasileira, mantém o número */
         if(antes&&!tel.value.replace(/\D/g,''))tel.value=antes;
+        /* Brasil: máscara com parênteses no campo, (85) 98807-5012 (a biblioteca, com o +55 no botão,
+           só formata "85 98807-5012"). Roda depois da biblioteca; o envio continua sem máscara (+5585988075012).
+           Outros países ficam com o formato da biblioteca. */
+        var remascarar=function(){
+          try{
+            var pais=telPais();if(!pais||pais.iso2!=='br')return;
+            var v=tel.value.replace(/\D/g,'').replace(/^0+/,'');if(v.length>11)return;
+            var noFim=tel.selectionStart===tel.value.length,m;
+            if(v.length>10)m='('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
+            else if(v.length>6)m='('+v.slice(0,2)+') '+v.slice(2,6)+'-'+v.slice(6);
+            else if(v.length>2)m='('+v.slice(0,2)+') '+v.slice(2);
+            else m=v;
+            if(m!==tel.value){tel.value=m;if(noFim)tel.setSelectionRange(m.length,m.length);}
+          }catch(e){}
+        };
+        tel.addEventListener('input',remascarar);tel.addEventListener('blur',remascarar);
       }catch(e){iti=null;}
     };
     document.head.appendChild(js);
