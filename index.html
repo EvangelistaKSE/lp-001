@@ -992,7 +992,7 @@ document.addEventListener('DOMContentLoaded',function(){
             <div class="field">
               <label for="f-tel">Telefone / WhatsApp <span class="req">*</span></label>
               <input class="input" id="f-tel" name="telefone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" required>
-              <span class="msg">Informe um telefone válido.</span>
+              <span class="msg" id="f-tel-msg">Informe um telefone válido.</span>
             </div>
             <button class="btn btn-green btn-lg btn-block" type="submit">Finalizar inscrição · <span class="px" id="px-final">R$89,90</span></button>
             <p class="form-note">Ambiente seguro · Link de acesso por e-mail e WhatsApp</p>
@@ -1377,14 +1377,30 @@ fill="#0F0A07" stroke="none">
   document.addEventListener('click',function(e){if(!dd.contains(e.target))closeDD();});
 
   }
-  /* Máscara de telefone (BR) */
+  /* Máscara de telefone (BR).
+     O preenchimento automático do celular/navegador e o número colado costumam vir com +55
+     (ex.: "+55 85 98807-5012"). Antes, a máscara cortava nos 11 primeiros dígitos e o 55 virava DDD:
+     (55) 85988-0750, sem os 2 últimos números. Agora o +55 e o 0 de operadora saem antes do corte. */
   var tel=document.getElementById('f-tel');
+  var telDigitado='';   /* o que entrou no campo (sem a máscara), vai junto ao Zoho para conferência */
+  function telLimpo(bruto){
+    var d=String(bruto||'').replace(/\D/g,'');
+    if(d.length>11&&/^55/.test(d))d=d.slice(2);                            /* +55 do país */
+    if(d.length>=11&&/^0/.test(d))d=d.replace(/^0+/,'');                   /* 0 antes do DDD: 085 98807-5012 */
+    return d.slice(0,11);
+  }
+  var DDDS='11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' ');
+  /* celular: DDD válido + 9 + 8 dígitos; fixo: DDD válido + 2 a 5 + 7 dígitos */
+  function telParecido(d){return DDDS.indexOf(d.slice(0,2))>=0&&((d.length===11&&d[2]==='9')||(d.length===10&&/[2-5]/.test(d[2])));}
   tel.addEventListener('input',function(){
-    var v=tel.value.replace(/\D/g,'').slice(0,11);
+    if(/\d/.test(tel.value))telDigitado=tel.value.trim().slice(0,40);
+    var v=telLimpo(tel.value);
     if(v.length>6)tel.value='('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
     else if(v.length>2)tel.value='('+v.slice(0,2)+') '+v.slice(2);
     else if(v.length>0)tel.value='('+v;else tel.value='';
+    tel.closest('.field').classList.remove('err');telAvisado='';
   });
+  var telAvisado='';   /* número suspeito já avisado: no segundo clique o envio segue mesmo assim */
 
   /* Validação + envio */
   var form=document.getElementById('lead-form');
@@ -1396,7 +1412,16 @@ fill="#0F0A07" stroke="none">
      ['f-tel',tel.value.replace(/\D/g,'').length>=10]].forEach(function(p){
       var f=document.getElementById(p[0]).closest('.field');if(!p[1]){f.classList.add('err');ok=false;}else{f.classList.remove('err');}
     });
-    if(!ok){var first=form.querySelector('.field.err');if(first)first.scrollIntoView({behavior:'smooth',block:'center'});return;}
+    var telMsg=document.getElementById('f-tel-msg');
+    telMsg.textContent='Informe um telefone válido.';
+    /* número fora do padrão (DDD inexistente, celular sem o 9...): avisa uma vez; se a pessoa mantiver, envia assim mesmo */
+    var telD=tel.value.replace(/\D/g,''),telSuspeito=telD.length>=10&&!telParecido(telD);
+    if(ok&&telSuspeito&&telAvisado!==telD){
+      telAvisado=telD;
+      telMsg.textContent='Confira seu WhatsApp: o formato esperado é (DDD) 9XXXX-XXXX. Se estiver certo, clique em Finalizar de novo.';
+      tel.closest('.field').classList.add('err');tel.scrollIntoView({behavior:'smooth',block:'center'});tel.focus();
+      return;
+    }
 
     /* nome completo -> primeiro nome e sobrenome (a API de Conversões usa os dois separados) */
     var partes=nome.value.trim().split(/\s+/),pnome=partes.shift()||'',sobre={value:partes.join(' ')};
@@ -1412,7 +1437,8 @@ fill="#0F0A07" stroke="none">
     /* guarda nome, e-mail e telefone neste navegador para a página de obrigado já preencher o formulário de qualificação */
     try{localStorage.setItem('ambar_lead',JSON.stringify({nome:nome.value.trim(),email:email.value.trim(),tel:tel.value.replace(/\D/g,''),ts:Date.now()}));}catch(e){}
     try{window.ambarZoho&&window.ambarZoho({origem:'lp',nome_completo:nome.value.trim(),celular:tel.value.replace(/\D/g,''),email:email.value.trim(),
-      ingresso:(plano===PLANOS.comunidade?'Plus':'Básico')});}catch(e){}
+      ingresso:(plano===PLANOS.comunidade?'Plus':'Básico'),
+      telefone_digitado:(telSuspeito?'⚠ FORA DO PADRÃO · ':'')+(telDigitado||tel.value)});}catch(e){}
     ambarTrack('InitiateCheckout',{content_name:plano.nome,currency:'BRL',value:plano.valor});
 
     form.style.display='none';
