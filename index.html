@@ -528,6 +528,9 @@ section{padding-block:clamp(52px,8vw,88px);border-top:1px solid var(--line-soft)
 .dd-opt[aria-selected="true"]::after{content:"✓";float:right;color:var(--amber);font-weight:700}
 
 .form .btn{margin-top:6px}
+/* celular: o texto do botão quebra linha em vez de alargar o formulário
+   (antes "Finalizar inscrição · R$89,90" empurrava campos e botão ~20px para fora do cartão) */
+@media(max-width:560px){.form{grid-template-columns:minmax(0,1fr)}.form .btn{white-space:normal;text-align:center;line-height:1.4;padding-left:18px;padding-right:18px;flex-wrap:wrap;column-gap:9px;row-gap:2px}.form .btn .btn-sep{display:none}.form .btn .px{flex-basis:100%}}
 .form-note{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);text-align:center;margin-top:4px}
 .form-legal{font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center;margin-top:8px}
 .form-legal a,.legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -1000,7 +1003,7 @@ document.addEventListener('DOMContentLoaded',function(){
               <input class="input" id="f-tel" name="telefone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" required>
               <span class="msg" id="f-tel-msg">Informe um telefone válido.</span>
             </div>
-            <button class="btn btn-green btn-lg btn-block" type="submit">Finalizar inscrição · <span class="px" id="px-final">R$89,90</span></button>
+            <button class="btn btn-green btn-lg btn-block" type="submit"><span>Finalizar inscrição</span><span class="btn-sep" aria-hidden="true">·</span><span class="px" id="px-final">R$89,90</span></button>
             <p class="form-note">Ambiente seguro · Link de acesso por e-mail e WhatsApp</p>
             <p class="form-legal">Ao finalizar, você concorda com os <a href="/termos-de-uso/" target="_blank" rel="noopener">Termos de Uso</a> e com a <a href="/politica-de-privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
           </form>
