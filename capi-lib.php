@@ -56,7 +56,10 @@ function capi_norm_email($e) {
   return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : '';
 }
 function capi_norm_phone($p) {
-  $d = preg_replace('/\D+/', '', (string)$p);
+  $s = trim((string)$p);
+  $d = preg_replace('/\D+/', '', $s);
+  /* com "+" na frente já vem com o código do país (seletor de país da LP, Stripe): só confere o tamanho */
+  if ($s !== '' && $s[0] === '+') return (strlen($d) >= 8 && strlen($d) <= 15) ? $d : '';
   $d = ltrim($d, '0');
   if (strlen($d) === 10 || strlen($d) === 11) $d = '55' . $d;  /* número brasileiro sem DDI */
   return strlen($d) >= 12 ? $d : '';
