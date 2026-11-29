@@ -30,7 +30,7 @@ if (!is_array($in)) sai(400, ['erro' => 'json']);
 if (!empty($in['site'])) sai(200, ['ok' => true]);          /* armadilha para robôs (campo escondido) */
 
 $CAMPOS = [
-  'lp'           => ['nome_completo', 'celular', 'email', 'ingresso'],
+  'lp'           => ['nome_completo', 'celular', 'email', 'ingresso', 'telefone_digitado'],
   'chat'         => ['nome_completo', 'celular', 'duvida_chat'],
   'qualificacao' => ['nome_completo', 'celular', 'email', 'objetivo', 'tem_imoveis', 'usou_credito', 'credito_tipos',
                      'disponivel', 'quando', 'aporte', 'profissao', 'cidade_estado', 'pergunta_rafael'],

@@ -172,6 +172,7 @@ function zoho_campos() {
     'objetivo' => 120, 'tem_imoveis' => 120, 'usou_credito' => 20, 'credito_tipos' => 400,
     'disponivel' => 120, 'quando' => 120, 'aporte' => 120, 'profissao' => 120, 'cidade_estado' => 120,
     'pergunta_rafael' => 2000, 'autorizacao' => 10,
+    'telefone_digitado' => 80,   /* o que a pessoa pôs no campo de telefone, sem a máscara (conferência) */
   ];
 }
 function zoho_texto($v, $max) {
